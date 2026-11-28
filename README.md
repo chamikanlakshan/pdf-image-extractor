@@ -1,16 +1,25 @@
-# React + Vite
+# PDF Image Extractor
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A simple web app I built while practicing React that lets you upload a PDF and extract either its embedded images or full pages as downloadable PNGs. Everything runs directly in the browser without uploading files to a server.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Upload multi-page PDF files
+- Switch between extracting embedded images or rendering full pages
+- Preview extracted results in the browser
+- Download individual images as PNG files
 
-## React Compiler
+## Built With
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React
+- Vite
+- PDF.js (`pdfjs-dist`)
+- Chakra UI
+- React Icons
 
-## Expanding the Oxlint configuration
+## Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. Clone the repository:
+   ```bash
+   git clone [https://github.com/chamikanlakshan/pdf-image-extractor.git](https://github.com/chamikanlakshan/pdf-image-extractor.git)
+   cd pdf-image-extractor
