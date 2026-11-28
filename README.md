@@ -23,3 +23,18 @@ A simple web app I built while practicing React that lets you upload a PDF and e
    ```bash
    git clone [https://github.com/chamikanlakshan/pdf-image-extractor.git](https://github.com/chamikanlakshan/pdf-image-extractor.git)
    cd pdf-image-extractor
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## License
+
+This project is open source and available under the MIT License.
