@@ -2,6 +2,10 @@
 
 A simple web app I built while practicing React that lets you upload a PDF and extract either its embedded images or full pages as downloadable PNGs. Everything runs directly in the browser without uploading files to a server.
 
+## Live Demo
+
+**[View Live App](https://chamikanlakshan-pdf-image-extractor.vercel.app)**
+
 ## Features
 
 - Upload multi-page PDF files

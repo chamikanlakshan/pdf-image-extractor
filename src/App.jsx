@@ -27,7 +27,13 @@ const shineEffect = (shineColor = "rgba(255,255,255,0.4)", hoverStyles ={}) => (
           _hover: {
             ...hoverStyles,
             _before: { left: "100%" },
-          }})
+          },
+          _active: {
+          ...hoverStyles,
+          transform: "scale(0.97)",
+          _before: { left: "100%" },
+         },
+        })
 
 
 
@@ -37,6 +43,7 @@ function App() {
   const [mode, setMode] = useState("images")
   const [pdfDoc, setPdfDoc] = useState(null)
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleFileChange(event) {
   const file = event.target.files[0]
@@ -47,10 +54,11 @@ function App() {
         const buffer = await file.arrayBuffer()
         const pdfData = new Uint8Array(buffer)
         const loadedPdf = await pdfjsLib.getDocument({ data: pdfData }).promise
-        setPdfDoc(loadedPdf)
+        setPdfDoc(loadedPdf);
       }
         catch (error) {
         console.error("Error Loading PDF:", error);
+        setError("Please upload a valid PDF file.");
         setIsLoading(false);
         }
   event.target.value = ""
@@ -142,6 +150,11 @@ function App() {
           <>
           <LuUpload color="blue"/><Text fontWeight="semibold">Click to upload a PDF</Text>
           <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
+            {error && (
+              <Text fontSize="sm" color="red.500" fontWeight="medium">
+                {error}
+          </Text>
+            )}
           </>
           )}
 
