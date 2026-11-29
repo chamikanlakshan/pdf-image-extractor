@@ -48,6 +48,7 @@ function App() {
   async function handleFileChange(event) {
   const file = event.target.files[0]
   if (!file) return;
+  setError("");
 
     setIsLoading(true);
       try {
@@ -101,8 +102,8 @@ function App() {
             canvas.toBlob((blob) => {
               if (cancelled || !blob) return;
               const imageUrl = URL.createObjectURL(blob)
-              setImages ((prev) => [...prev, imageUrl]
-              )})
+              setImages ((prev) => [...prev, imageUrl])
+              setIsLoading(false);})
             })}
           }}
         }
@@ -145,7 +146,7 @@ function App() {
         <Box color="blue.600" animation="spin 0.8s linear infinite">
           <ImSpinner9 size={32} />
           </Box>
-          <Text fontWeight="semibold">Loading PDF...</Text>
+          <Text fontWeight="semibold" mt={2}>Loading PDF...</Text>
           </> ) : (
           <>
           <LuUpload color="blue"/><Text fontWeight="semibold">Click to upload a PDF</Text>
@@ -157,8 +158,6 @@ function App() {
             )}
           </>
           )}
-
-      
     </VStack>
     </Box>
       </Center> </Flex> ) : (
@@ -204,16 +203,18 @@ function App() {
       variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { setPdfDoc(null); setImages([]); }}/>
       </HStack >
       </Center>
-      <Flex flex="1" wrap="wrap" justify="center" align="center" alignContent="center" mt="5vh" gap={3}>
         {isLoading && images.length === 0 ? (
-         <Box color="blue.600" animation="spin 0.8s linear infinite">
+         <Center flex="1" w="100%">
+          <Box color="blue.600" animation="spin 0.8s linear infinite">
           <ImSpinner9 size={32} />
-        </Box>) : (
-          images.map((url, index) => (
+        </Box>
+        </Center> ) : (
+          <Flex flex="1" wrap="wrap" justify="center" align="flex-start" alignContent="flex-start" mt="5vh" gap={3}>
+          {images.map((url, index) => (
             <Box key={url}
             shadow="lg"
             borderWidth="1px" borderRadius="md" p={3}>
-            <Image mx="auto" src={url} fit="contain" w="100%" maxH="260px" mb={3}/>
+            <Image mx="auto" src={url} fit="contain" w="100%" h="260px" mb={3}/>
             <Button asChild fontWeight="semibold" color="blue.600" w="100%" variant="outline"
             {...shineEffect("rgba(255, 255, 255, 0.4)", {
             color: "white",
@@ -224,9 +225,9 @@ function App() {
             Download
             </a>
             </Button>
-            </Box>))
+            </Box>))}
+             </Flex>
           )}
-          </Flex>
           </Flex>
       </> 
       )} 
