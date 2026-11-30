@@ -1,8 +1,7 @@
-
 import { useState, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack  } from "@chakra-ui/react"
+import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Grid, Link  } from "@chakra-ui/react"
 import { LuImageDown, LuUpload } from "react-icons/lu"
 import { ImSpinner9 } from 'react-icons/im';
 
@@ -35,7 +34,21 @@ const shineEffect = (shineColor = "rgba(255,255,255,0.4)", hoverStyles ={}) => (
          },
         })
 
-
+const AuthorCredit = (props) => {
+  return (
+    <VStack gap={0} {...props}>
+      <Text fontFamily="Inter" color="black" fontWeight="semibold" {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }>
+        Created by
+      </Text>
+      <Text fontFamily="Inter" color="blue.600" fontWeight="bold" {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }>
+        Chamika N Lakshan
+      </Text>
+      <Link href="https://github.com/chamikanlakshan/pdf-image-extractor" fontWeight="semibold" color="black" textDecoration="underline" target="_blank" rel="noopener noreferrer">
+        github repo
+      </Link>
+    </VStack>
+  )
+}
 
 function App() {
 
@@ -62,177 +75,178 @@ function App() {
         setError("Please upload a valid PDF file.");
         setIsLoading(false);
         }
-  event.target.value = ""
-    }
-      useEffect (() =>{
-        if (!pdfDoc) return;
-        let cancelled = false;
+    event.target.value = ""
+      }
+        useEffect (() =>{
+          if (!pdfDoc) return;
+          let cancelled = false;
 
-        async function processPdf() {
-          setIsLoading(true);
-          setImages([])
-          for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-            if (cancelled) return;
-          const page = await pdfDoc.getPage(pageNum)
-          if (mode === "pages") {
-            const viewport = page.getViewport({ scale: 2 })
-            const canvas = document.createElement("canvas")
-            canvas.width = viewport.width
-            canvas.height = viewport.height
-            const ctx = canvas.getContext("2d")
-            await page.render({ canvasContext: ctx, viewport }).promise
-            canvas.toBlob((blob) => {
-              if (cancelled || !blob) return;
-              const imageUrl = URL.createObjectURL(blob)
-              setImages ((prev) => [...prev, imageUrl])
-              setIsLoading(false);
-            })
-          }
-          else {
+          async function processPdf() {
+            setIsLoading(true);
+            setImages([])
+            for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+              if (cancelled) return;
+            const page = await pdfDoc.getPage(pageNum)
+              if (mode === "pages") {
+                const viewport = page.getViewport({ scale: 2 })
+                const canvas = document.createElement("canvas")
+                canvas.width = viewport.width
+                canvas.height = viewport.height
+                const ctx = canvas.getContext("2d")
+                await page.render({ canvasContext: ctx, viewport }).promise
+                canvas.toBlob((blob) => {
+                  if (cancelled || !blob) return;
+                  const imageUrl = URL.createObjectURL(blob)
+                  setImages ((prev) => [...prev, imageUrl])
+                  setIsLoading(false);
+                })
+            }
+            else {
                 const operatorList = await page.getOperatorList()
-          for (let i = 0; i < operatorList.fnArray.length; i++) {
-          if (operatorList.fnArray[i] === pdfjsLib.OPS.paintImageXObject || operatorList.fnArray[i] === pdfjsLib.OPS.paintJpegXObject) {
-            const imgName = operatorList.argsArray[i][0]
-            page.objs.get(imgName, (img) => {
-            const canvas = document.createElement("canvas")
-            canvas.width = img.width
-            canvas.height = img.height
-            const ctx =canvas.getContext("2d")
-            ctx.drawImage(img.bitmap, 0, 0)
-            canvas.toBlob((blob) => {
-              if (cancelled || !blob) return;
-              const imageUrl = URL.createObjectURL(blob)
-              setImages ((prev) => [...prev, imageUrl])
-              setIsLoading(false);})
-            })}
-          }}
+            for (let i = 0; i < operatorList.fnArray.length; i++) {
+              if (operatorList.fnArray[i] === pdfjsLib.OPS.paintImageXObject || operatorList.fnArray[i] === pdfjsLib.OPS.paintJpegXObject) {
+                const imgName = operatorList.argsArray[i][0]
+                page.objs.get(imgName, (img) => {
+                const canvas = document.createElement("canvas")
+                canvas.width = img.width
+                canvas.height = img.height
+                const ctx =canvas.getContext("2d")
+                ctx.drawImage(img.bitmap, 0, 0)
+                canvas.toBlob((blob) => {
+                  if (cancelled || !blob) return;
+                  const imageUrl = URL.createObjectURL(blob)
+                  setImages ((prev) => [...prev, imageUrl])
+                  setIsLoading(false);})
+              })}
+            }}
+          }
+          if (!cancelled) setIsLoading(false);
         }
-        if (!cancelled) setIsLoading(false);
-      }
-      processPdf();
-      return () => {
-      cancelled = true;
-      }
-    }, [pdfDoc, mode]);
+        processPdf();
+        return () => {
+        cancelled = true;
+        }
+      }, [pdfDoc, mode]);
 
-    return (
+  return (
     <>
-    <input type="file" id="pdf" name="file" accept=".pdf" onChange={handleFileChange} style={{ display: "none" }}/>
-    {!pdfDoc ? (
-    <Flex direction="column" justify="center" align="center" minH="100vh" w="100%">
-    <Center>
-    <Box
-    as="label"
-    htmlFor="pdf"
-    w="100%"
-    maxW="500px"
-    p={{ base: 16, md: "100px" }}
-    shadow="xl"
-    borderWidth="1px"
-    borderStyle="solid"
-    borderColor="gray.100"
-    borderRadius="2xl"
-    textAlign="center"
-    cursor="pointer"
-    {...shineEffect("rgba(37, 99, 235, 0.15)", {
-    color: "black",
-    bg: "blue.50",
-    animationName:"scale-in", animationDuration:"2s",
-  })}>
-    {/*_hover={{ borderColor: "blue.300", bg: "blue.50", shadow:"2xl", animationName:"scale-in", animationDuration:"2s" }}>*/}
-    <VStack>
-       {isLoading ? (
-         <>
-        <Box color="blue.600" animation="spin 0.8s linear infinite">
-          <ImSpinner9 size={32} />
-          </Box>
-          <Text fontWeight="semibold" mt={2}>Loading PDF...</Text>
-          </> ) : (
-          <>
-          <LuUpload color="blue"/><Text fontWeight="semibold">Click to upload a PDF</Text>
-          <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
-            {error && (
-              <Text fontSize="sm" color="red.500" fontWeight="medium">
-                {error}
-          </Text>
+      <input type="file" id="pdf" name="file" accept=".pdf" onChange={handleFileChange} style={{ display: "none" }}/>
+        {!pdfDoc ? (
+          <Flex direction="column" align="center" minH="100vh" w="100%">
+            <Center flex="3">
+              <Box
+                as="label"
+                htmlFor="pdf"
+                w="100%"
+                maxW="500px"
+                p={{ base: 16, md: "100px" }}
+                shadow="xl"
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="gray.100"
+                borderRadius="2xl"
+                textAlign="center"
+                cursor="pointer"
+                {...shineEffect("rgba(37, 99, 235, 0.15)", {
+                color: "black",
+                bg: "blue.50",
+                animationName:"scale-in", animationDuration:"2s",
+                })}>
+                <VStack>
+                  {isLoading ? (
+                    <>
+                    <Box color="blue.600" animation="spin 0.8s linear infinite">
+                      <ImSpinner9 size={32} />
+                    </Box>
+                      <Text fontWeight="semibold" mt={2}>Loading PDF...</Text>
+                    </> 
+                      ) : (
+                    <>
+                      <LuUpload color="blue"/>
+                      <Text fontWeight="semibold">Click to upload a PDF</Text>
+                      <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
+                        {error && (
+                          <Text fontSize="sm" color="red.500" fontWeight="medium">
+                            {error}
+                        </Text>
+                      )}
+                    </>
+                    )}
+                </VStack>
+              </Box>
+            </Center>
+              <AuthorCredit position="relative" bottom={6} />
+          </Flex> ) : (
+        <>
+          <Flex direction="column" minH="100vh" w="100%" maxW="1200px" mx="auto" p={8}>
+              <AuthorCredit position="fixed" align="flex-start"
+                fontSize="xs" opacity={0.3} textAlign="left" bottom={6} left={6} transition="0.2s" _hover={{ opacity: 0.8 }}/>
+            <Center>
+              <HStack position="relative" justify="center" w="100%" px={9}>
+                      <Text
+                        fontWeight = "semibold"
+                        {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }
+                        color = {mode === "images" ? "blue.600" : "black"}
+                        cursor="pointer"
+                        onClick={() => setMode("images")} >
+                          Images
+                      </Text>
+                    <Switch.Root
+                        checked = {mode === "pages"}
+                        onCheckedChange={(e) => setMode(e.checked ? "pages" : "images")}>
+                      <Switch.HiddenInput />
+                        <Switch.Control
+                            {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                            color: "white",
+                            bg: "blue.400",})}>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                          <Switch.Label />
+                    </Switch.Root>
+                  <Text fontWeight = "semibold"
+                    {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }
+                    color = {mode === "pages" ? "blue.600" : "black"}
+                    cursor="pointer"
+                    onClick={() => setMode("pages")}>
+                      Pages
+                  </Text>
+                <CloseButton right={0} size="xs" rounded="full"
+                  {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                  color: "white",
+                  bg: "blue.400",})} position="absolute"
+                  variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { setPdfDoc(null); setImages([]); }}/>
+              </HStack >
+            </Center>
+            {isLoading && images.length === 0 ? (
+            <Center flex="1" w="100%">
+              <Box color="blue.600" animation="spin 0.8s linear infinite">
+                <ImSpinner9 size={32} />
+              </Box>
+            </Center> ) : (
+            <Flex flex="1" wrap="wrap" justify="center" align="flex-start" alignContent="center" mt="5vh" gap={3}>
+                {images.map((url, index) => (
+              <Box key={url}
+                  shadow="lg"
+                  borderWidth="1px" borderRadius="md" p={3}>
+                  <Image mx="auto" src={url} fit="contain" w="100%" h="260px" mb={3}/>
+                <Button asChild fontWeight="semibold" color="blue.600" w="100%" variant="outline"
+                  {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                  color: "white",
+                  bg: "blue.600",
+                  })}>
+                  <a href={url} download={`image-${index + 1}.png`}>
+                    <LuImageDown/>
+                      Download
+                  </a>
+                </Button>
+              </Box>))}
+            </Flex>
             )}
-          </>
-          )}
-    </VStack>
-    </Box>
-      </Center> </Flex> ) : (
-       <>
-       <Flex direction="column" minH="100vh" w="100%" maxW="1200px" mx="auto" p={8}>
-        <Center>
-        <HStack position="relative" justify="center" w="100%">
-          <Text
-          fontWeight = "semibold"
-          {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }
-          color = {mode === "images" ? "blue.600" : "black"}
-          cursor="pointer"
-          onClick={() => setMode("images")} >
-            Images
-          </Text>
-          <Switch.Root
-          checked = {mode === "pages"}
-          onCheckedChange={(e) => setMode(e.checked ? "pages" : "images")}>
-          <Switch.HiddenInput />
-          <Switch.Control
-          {...shineEffect("rgba(255, 255, 255, 0.4)", {
-            color: "white",
-            bg: "blue.400",})}>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Label />
-         </Switch.Root>
-          <Text fontWeight = "semibold"
-          {...shineEffect("rgba(255, 255, 255, 0.4)",{ color: "blue.400" }) }
-          color = {mode === "pages" ? "blue.600" : "black"}
-          cursor="pointer"
-          onClick={() => setMode("pages")}>
-            Pages
-          </Text>
-     {/* <select name="images" id="Images" value={mode} onChange={(e) => setMode(e.target.value)}>
-      <option value="images">Images</option>
-      <option value="pages">Pages</option>
-      </select> */}
-      <CloseButton right={7} size="xs" rounded="full"
-      {...shineEffect("rgba(255, 255, 255, 0.4)", {
-      color: "white",
-      bg: "blue.400",})} position="absolute"
-      variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { setPdfDoc(null); setImages([]); }}/>
-      </HStack >
-      </Center>
-        {isLoading && images.length === 0 ? (
-         <Center flex="1" w="100%">
-          <Box color="blue.600" animation="spin 0.8s linear infinite">
-          <ImSpinner9 size={32} />
-        </Box>
-        </Center> ) : (
-          <Flex flex="1" wrap="wrap" justify="center" align="flex-start" alignContent="flex-start" mt="5vh" gap={3}>
-          {images.map((url, index) => (
-            <Box key={url}
-            shadow="lg"
-            borderWidth="1px" borderRadius="md" p={3}>
-            <Image mx="auto" src={url} fit="contain" w="100%" h="260px" mb={3}/>
-            <Button asChild fontWeight="semibold" color="blue.600" w="100%" variant="outline"
-            {...shineEffect("rgba(255, 255, 255, 0.4)", {
-            color: "white",
-            bg: "blue.600",
-          })}>
-            <a href={url} download={`image-${index + 1}.png`}>
-              <LuImageDown/>
-            Download
-            </a>
-            </Button>
-            </Box>))}
-             </Flex>
-          )}
           </Flex>
-      </> 
-      )} 
+        </>
+        )} 
     </>
-    )
+  )
 }
 
 export default App
