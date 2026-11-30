@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Grid, Link  } from "@chakra-ui/react"
+import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link  } from "@chakra-ui/react"
 import { LuImageDown, LuUpload } from "react-icons/lu"
 import { ImSpinner9 } from 'react-icons/im';
 
@@ -94,6 +94,7 @@ function App() {
                 canvas.height = viewport.height
                 const ctx = canvas.getContext("2d")
                 await page.render({ canvasContext: ctx, viewport }).promise
+                page.cleanup()
                 canvas.toBlob((blob) => {
                   if (cancelled || !blob) return;
                   const imageUrl = URL.createObjectURL(blob)
@@ -106,7 +107,9 @@ function App() {
             for (let i = 0; i < operatorList.fnArray.length; i++) {
               if (operatorList.fnArray[i] === pdfjsLib.OPS.paintImageXObject || operatorList.fnArray[i] === pdfjsLib.OPS.paintJpegXObject) {
                 const imgName = operatorList.argsArray[i][0]
-                page.objs.get(imgName, (img) => {
+                const objs = imgName.startsWith("g_") ? page.commonObjs : page.objs;
+                objs.get(imgName, (img) => {
+                if (cancelled || !img?.bitmap) return;
                 const canvas = document.createElement("canvas")
                 canvas.width = img.width
                 canvas.height = img.height
