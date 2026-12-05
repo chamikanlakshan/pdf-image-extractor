@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link  } from "@chakra-ui/react"
+import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link, Input  } from "@chakra-ui/react"
 import { LuImageDown, LuUpload } from "react-icons/lu"
 import { ImSpinner9 } from 'react-icons/im';
 
@@ -57,25 +57,51 @@ function App() {
   const [pdfDoc, setPdfDoc] = useState(null)
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordBox, setPasswordBox] = useState(false);
+  const updatePasswordRef = useRef(null);
+
+    const handlePDFPassword = (e) => {
+    e.preventDefault()
+    if (updatePasswordRef.current && password) {
+        setError("");
+        updatePasswordRef.current(password);
+        setPassword('');
+        setIsLoading(true)
+      }
+    }
 
   async function handleFileChange(event) {
   const file = event.target.files[0]
   if (!file) return;
+  event.target.value = ""
   setError("");
 
     setIsLoading(true);
       try {
         const buffer = await file.arrayBuffer()
         const pdfData = new Uint8Array(buffer)
-        const loadedPdf = await pdfjsLib.getDocument({ data: pdfData }).promise
+        const loadingData = pdfjsLib.getDocument({ data: pdfData })
+        loadingData.onPassword = (updatePassword, reason) => {
+          updatePasswordRef.current = updatePassword;
+          setPasswordBox(true)
+          setIsLoading(false)
+
+          if (reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD){
+            setError('Incorrect password. Please try again.');
+          }
+        }
+
+        const loadedPdf = await loadingData.promise
         setPdfDoc(loadedPdf);
-      }
+        setPasswordBox(false);
+        }
         catch (error) {
         console.error("Error Loading PDF:", error);
         setError("Please upload a valid PDF file.");
         setIsLoading(false);
+        setPasswordBox(false);
         }
-    event.target.value = ""
       }
         useEffect (() =>{
           if (!pdfDoc) return;
@@ -136,7 +162,65 @@ function App() {
       <input type="file" id="pdf" name="file" accept=".pdf" onChange={handleFileChange} style={{ display: "none" }}/>
         {!pdfDoc ? (
           <Flex direction="column" align="center" minH="100vh" w="100%">
-            <Center flex="3">
+            <Center w="100%" flex="3" px={6}>
+              {passwordBox ? (
+                <VStack w="100%"
+                as="form"
+                onSubmit={handlePDFPassword}
+                maxW="500px"
+                p={{ base: 8, md: "60px" }}
+                shadow="xl"
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="gray.100"
+                borderRadius="2xl"
+                textAlign="center"
+                align="stretch"
+                gap={4}>
+                    <Text fontSize="md" fontWeight="semibold" color="blue.600">This PDF is password protected</Text>
+                    <Input value={password} type="password" autoFocus onChange={(e) => setPassword(e.target.value)} 
+                    fontSize="lg"
+                    color="blue.600"
+                    shadow="xl"
+                    borderWidth="1px"
+                    borderStyle="solid"
+                    borderColor="blue.400"
+                    borderRadius="2xl"
+                    textAlign="center"
+                    _focus={{ borderColor: "blue.600" }}></Input>
+                    {error &&
+                    <Text fontSize="sm" color="red.500" fontWeight="medium">
+                    {error} </Text>}
+                      <HStack justify="center" gap={3}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setPasswordBox(false);
+                            setPassword("");
+                            setError("");
+                            updatePasswordRef.current = null;
+                          }}
+                          {...shineEffect("rgba(37, 99, 235, 0.15)", {
+                            color: "black",
+                            bg: "blue.50",
+                            })}>
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          bg="blue.600"
+                          color="white"
+                          loading={isLoading}
+                          disabled={!password}
+                          {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                          bg: "blue.600",
+                          })}>
+                          Unlock PDF
+                        </Button>
+                      </HStack>
+                    </VStack>
+                ) : (
               <Box
                 as="label"
                 htmlFor="pdf"
@@ -168,15 +252,15 @@ function App() {
                       <LuUpload color="blue"/>
                       <Text fontWeight="semibold">Click to upload a PDF</Text>
                       <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
-                        {error && (
-                          <Text fontSize="sm" color="red.500" fontWeight="medium">
-                            {error}
+                          {error && (
+                            <Text fontSize="sm" color="red.500" fontWeight="medium">
+                              {error}
                         </Text>
                       )}
                     </>
                     )}
                 </VStack>
-              </Box>
+              </Box>)}
             </Center>
               <AuthorCredit position="relative" bottom={6} />
           </Flex> ) : (
@@ -217,7 +301,13 @@ function App() {
                   {...shineEffect("rgba(255, 255, 255, 0.4)", {
                   color: "white",
                   bg: "blue.400",})} position="absolute"
-                  variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { setPdfDoc(null); setImages([]); }}/>
+                  variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { 
+                    setPdfDoc(null);
+                    setImages([]);
+                    setError("");
+                    setPassword("");
+                    setPasswordBox(false);
+                    updatePasswordRef.current = null; }}/>
               </HStack >
             </Center>
             {isLoading && images.length === 0 ? (
