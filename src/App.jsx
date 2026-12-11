@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link, Input  } from "@chakra-ui/react"
+import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link, Input, FileUpload } from "@chakra-ui/react"
 import { LuImageDown, LuUpload } from "react-icons/lu"
 import { ImSpinner9 } from 'react-icons/im';
 
@@ -71,10 +71,8 @@ function App() {
       }
     }
 
-  async function handleFileChange(event) {
-  const file = event.target.files[0]
+  async function loadPdfFile(file) {
   if (!file) return;
-  event.target.value = ""
   setError("");
 
     setIsLoading(true);
@@ -159,7 +157,6 @@ function App() {
 
   return (
     <>
-      <input type="file" id="pdf" name="file" accept=".pdf" onChange={handleFileChange} style={{ display: "none" }}/>
         {!pdfDoc ? (
           <Flex direction="column" align="center" minH="100vh" w="100%">
             <Center w="100%" flex="3" px={6}>
@@ -221,9 +218,15 @@ function App() {
                       </HStack>
                     </VStack>
                 ) : (
-              <Box
-                as="label"
-                htmlFor="pdf"
+            <FileUpload.Root
+            maxW="500px"
+            w="100%"
+            accept={["application/pdf", ".pdf"]}
+            maxFiles={1}
+            onFileAccept={(details) => loadPdfFile(details.files[0])}
+            onFileReject={() => setError("Please upload a valid PDF file.")}> 
+            <FileUpload.HiddenInput />
+              <FileUpload.Dropzone
                 w="100%"
                 maxW="500px"
                 p={{ base: 16, md: "100px" }}
@@ -234,33 +237,41 @@ function App() {
                 borderRadius="2xl"
                 textAlign="center"
                 cursor="pointer"
+                _dragging={{
+                borderColor: "blue.600",
+                borderStyle: "solid",
+                bg: "blue.50",
+                }}
                 {...shineEffect("rgba(37, 99, 235, 0.15)", {
                 color: "black",
                 bg: "blue.50",
                 animationName:"scale-in", animationDuration:"2s",
                 })}>
-                <VStack>
-                  {isLoading ? (
-                    <>
-                    <Box color="blue.600" animation="spin 0.8s linear infinite">
-                      <ImSpinner9 size={32} />
-                    </Box>
-                      <Text fontWeight="semibold" mt={2}>Loading PDF...</Text>
-                    </> 
-                      ) : (
-                    <>
-                      <LuUpload color="blue"/>
-                      <Text fontWeight="semibold">Click to upload a PDF</Text>
-                      <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
-                          {error && (
-                            <Text fontSize="sm" color="red.500" fontWeight="medium">
-                              {error}
-                        </Text>
+                  <FileUpload.DropzoneContent>
+                    <VStack>
+                      {isLoading ? (
+                        <>
+                        <Box color="blue.600" animation="spin 0.8s linear infinite">
+                          <ImSpinner9 size={32} />
+                        </Box>
+                          <Text fontWeight="semibold" mt={2}>Loading PDF...</Text>
+                        </> 
+                          ) : (
+                        <>
+                          <LuUpload color="blue"/>
+                          <Text fontWeight="semibold">Click or drag & drop a PDF</Text>
+                          <Text fontSize="sm" color="gray.500">Supports multi-page PDF files</Text>
+                              {error && (
+                                <Text fontSize="sm" color="red.500" fontWeight="medium">
+                                  {error}
+                            </Text>
+                          )}
+                        </>
                       )}
-                    </>
-                    )}
-                </VStack>
-              </Box>)}
+                    </VStack>
+                  </FileUpload.DropzoneContent>
+                </FileUpload.Dropzone>
+              </FileUpload.Root>)}
             </Center>
               <AuthorCredit position="relative" bottom={6} />
           </Flex> ) : (
