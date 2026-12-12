@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+import JSZip from "jszip"
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link, Input, FileUpload } from "@chakra-ui/react"
+import { Button, Image, Switch , Box, Flex, Center, CloseButton, VStack, Text, HStack, Link, Input, FileUpload, Checkbox } from "@chakra-ui/react"
 import { LuImageDown, LuUpload } from "react-icons/lu"
 import { ImSpinner9 } from 'react-icons/im';
 
@@ -52,9 +53,10 @@ const AuthorCredit = (props) => {
 
 function App() {
 
-  const [images, setImages] = useState([])
-  const [mode, setMode] = useState("images")
-  const [pdfDoc, setPdfDoc] = useState(null)
+  const [images, setImages] = useState([]);
+  const [mode, setMode] = useState("images");
+  const [pdfDoc, setPdfDoc] = useState(null);
+  const [selected, setSelected] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [password, setPassword] = useState("");
@@ -69,6 +71,33 @@ function App() {
         setPassword('');
         setIsLoading(true)
       }
+    }
+
+    const hasSelected = selected.length > 0;
+    const toggleSelect = (url, checked) => {
+      setSelected((prev) =>
+    checked
+      ? (prev.includes(url) ? prev : [...prev, url])
+      : prev.filter((item) => item !== url)
+      );
+    };
+    const handleSelectAll = () => {
+      setSelected(hasSelected ? [] : [...images]);
+    }
+
+    const handleDownloadSelected = async () => {
+    const zip = new JSZip();
+    for (const url of selected) {
+      const blob = await fetch(url).then((r) => r.blob());
+      zip.file(`image-${images.indexOf(url) + 1}.png`, blob);
+    }
+    const zipBlob = await zip.generateAsync({ type: "blob"});
+    const zipUrl = URL.createObjectURL(zipBlob);
+    const a = document.createElement("a");
+    a.href = zipUrl;
+    a.download = "images.zip";
+    a.click();
+    URL.revokeObjectURL(zipUrl);
     }
 
   async function loadPdfFile(file) {
@@ -108,6 +137,7 @@ function App() {
           async function processPdf() {
             setIsLoading(true);
             setImages([])
+            setSelected([]);
             for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
               if (cancelled) return;
             const page = await pdfDoc.getPage(pageNum)
@@ -315,23 +345,52 @@ function App() {
                   variant="subtle" color="white" bg="blue.600" ml="auto" onClick={() => { 
                     setPdfDoc(null);
                     setImages([]);
+                    setSelected([]);
                     setError("");
                     setPassword("");
                     setPasswordBox(false);
                     updatePasswordRef.current = null; }}/>
               </HStack >
             </Center>
+              {images.length > 0 && (       
+              <HStack justify="center" mt={5}>
+                <Button fontWeight="semibold" color="blue.600" variant="outline"
+                {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                color: "white",
+                bg: "blue.600",
+                })} onClick={handleSelectAll}>
+                  {hasSelected  ? "Deselect All" : "Select All"}
+                </Button>
+                <Button fontWeight="semibold" color="blue.600" variant="outline"
+                {...shineEffect("rgba(255, 255, 255, 0.4)", {
+                color: "white",
+                bg: "blue.600",
+                })} disabled={selected.length === 0} onClick={handleDownloadSelected}>
+                  Download Selected ({selected.length})
+                </Button>
+              </HStack>)}
             {isLoading && images.length === 0 ? (
             <Center flex="1" w="100%">
               <Box color="blue.600" animation="spin 0.8s linear infinite">
                 <ImSpinner9 size={32} />
               </Box>
-            </Center> ) : (
+            </Center>
+             ) : (
             <Flex flex="1" wrap="wrap" justify="center" align="flex-start" alignContent="center" mt="5vh" gap={3}>
                 {images.map((url, index) => (
               <Box key={url}
+                  position="relative"
                   shadow="lg"
                   borderWidth="1px" borderRadius="md" p={3}>
+                    <Checkbox.Root
+                      position="absolute"
+                      top={2} left={2}
+                      colorPalette="blue"
+                      checked={selected.includes(url)}
+                      onCheckedChange={(details) => toggleSelect(url, details.checked === true)}>
+                      <Checkbox.HiddenInput />
+                      <Checkbox.Control />
+                     </Checkbox.Root>
                   <Image mx="auto" src={url} fit="contain" w="100%" h="260px" mb={3}/>
                 <Button asChild fontWeight="semibold" color="blue.600" w="100%" variant="outline"
                   {...shineEffect("rgba(255, 255, 255, 0.4)", {
